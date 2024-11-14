@@ -5,6 +5,9 @@ set -e
 PROG_NAME=$0
 GTAGS_EXE=gtags
 FILE_LIST_CMD=
+TAGS_FILES="GTAGS GPATH GRTAGS"
+GTAGS_PATHARG="${!#}" # last arg is always the path
+LOCKFILE="$GTAGS_PATHARG/gtags.lock"
 
 ShowUsage() {
     echo "Usage:"
@@ -30,7 +33,7 @@ while [[ $# -ne 0 ]]; do
       shift 2
       ;;
     *)
-      GTAGS_ARGS="$GTAGS_ARGS $1"
+      GTAGS_ARGS="$GTAGS_ARGS $(printf %q "$1")"
       shift
       ;;
   esac
@@ -42,7 +45,24 @@ else
   CMD="$GTAGS_EXE $GTAGS_ARGS"
 fi
 
+echo "Locking gtags files..."
+set -C
+echo $$ > "$LOCKFILE"
+
+# Remove lock and any partial files on script exit
+trap '\
+errorcode=$?; \
+for f in $TAGS_FILES; \
+do rm -f "$GTAGS_PATHARG/$f"; done; \
+rm -f "$LOCKFILE"; \
+exit $errorcode; \
+' INT QUIT TERM
+
 echo "Running gtags:"
 echo "$CMD"
 eval "$CMD"
+
+echo "Unlocking gtags file..."
+rm -f "$LOCKFILE"
+
 echo "Done."
