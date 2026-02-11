@@ -629,6 +629,9 @@ endfunction
 if has('nvim')
     " Neovim job API.
     function! s:nvim_job_exit_wrapper(real_cb, job, exit_code, event_type) abort
+        if g:__gutentags_vim_is_leaving
+            return
+        endif
         call call(a:real_cb, [a:job, a:exit_code])
     endfunction
 
