@@ -159,7 +159,7 @@ function! s:cache_project_root(path) abort
         endif
 
         let l:globmatch = get(proj_info, 'glob', '')
-        if l:globmatch != '' && glob(a:path . '/' . l:globmatch) != ''
+        if l:globmatch != '' && glob(escape(a:path, '[]?*') . '/' . l:globmatch) != ''
             let l:result = copy(proj_info)
             break
         endif
@@ -175,7 +175,7 @@ function! gutentags#get_project_file_list_cmd(path) abort
         let l:markers = get(g:gutentags_file_list_command, 'markers', [])
         if type(l:markers) == type({})
             for [marker, file_list_cmd] in items(l:markers)
-                if !empty(globpath(a:path, marker, 1))
+                if !empty(globpath(escape(a:path, '[],?*'), marker, 1))
                     return gutentags#validate_cmd(file_list_cmd)
                 endif
             endfor
@@ -209,8 +209,9 @@ function! gutentags#default_get_project_root(path) abort
         endfor
     endif
     while l:path != l:previous_path
+        let l:glob_path = escape(l:path, '[],?*')
         for root in l:markers
-            if !empty(globpath(l:path, root, 1))
+            if !empty(globpath(l:glob_path, root, 1))
                 let l:proj_dir = simplify(fnamemodify(l:path, ':p'))
                 let l:proj_dir = gutentags#stripslash(l:proj_dir)
                 if l:proj_dir == ''
